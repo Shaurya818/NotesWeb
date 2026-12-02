@@ -1,143 +1,125 @@
-# SNAI Study Dashboard
+<div align="center">⚡ SNAI Study Dashboard
+One course. 33 modules. A smarter way to study.
+An interactive study workspace designed to make SNAI concepts easier to learn, practise, and revise — with course notes, hands-on tools, quizzes, and progress tracking in one place.
+<p>
+  <a href="https://snaistudydashboard.vercel.app/"><strong>🌐 Open Live Dashboard</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#-getting-started"><strong>Get Started</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#-features"><strong>Explore Features</strong></a>
+</p>
 
-A responsive, browser-based study workspace for the SNAI course. The dashboard brings together **33 structured learning modules**, interactive computer-science tools, revision material, and practice modes in one place.
 
-Built with **vanilla HTML, CSS, and JavaScript**. The application is delivered as a single HTML file and does not require a framework, package installation, build process, backend, or API key.
 
-## Features
 
-### Course modules
+</div>📚 What is this?
+SNAI Study Dashboard is a responsive, browser-based learning companion for the SNAI course. It brings 33 structured modules, interactive computer-science tools, quick revision material, and exam-style practice into a single interface.
 
-- **33 modules** organised into six parts for easier navigation.
-- Each module provides a simple explanation, key concepts, terminology, examples, commands or formulas, exam-focused points, common mistakes, memory aids, and a quick-revision section where available.
-- Module completion and overall course progress are reflected on the dashboard.
-- Missing details in the source material are explicitly labelled rather than silently filled in.
-
-### Interactive tools and labs
-
-| Tool | What it does |
-|---|---|
-| CPU Scheduling Calculator | Simulates FCFS, SJF, Priority, and Round Robin scheduling. Displays a Gantt chart and process completion, waiting, and turnaround times, including averages. |
-| `chmod` Calculator | Build and understand three-digit file permissions using read, write, and execute bits. Generates the corresponding `chmod` command. |
-| Terminal Command Reference | Search and review command syntax, descriptions, examples, flags, terminal symbols, and common command-selection drills. |
-| Process & PCB Lab | Explore process states, Process Control Blocks, and context switching. |
-| Memory Lab | Learn about paging, virtual memory, memory allocation, and swapping through interactive examples. |
-| GUI / CLI / API | Compare the ways people and programs interact with computers and services. |
-| Hardware Comparison | Review the roles and characteristics of common computer components. |
-| Windows / macOS / Linux | Compare operating systems using the course material. |
-| Types of Computers | Review computer categories and practise classifying examples. |
-| Gym Neuron Trainer | Experiment with a simple linear neuron, gradient-descent steps, learning rates, weights, bias, and loss. |
-
-### Practice and revision
-
-- **Flashcards:** Review concept and command cards, filter by course part or card type, shuffle the deck, and mark whether you knew an answer.
-- **Quiz Mode:** Take a 20-question practice quiz with selectable course scope and difficulty. Question formats include multiple choice, true/false, fill-in-the-blank, command, CPU-scheduling, and scenario questions.
-- **Exam Mode:** Attempt a randomly generated 50-question test with easy, medium, and hard questions. Review the score, percentage, module-wise performance, and suggested topics for revision.
-- **Command Match:** Play a matching game that pairs terminal commands with their meanings.
-- **Last-Minute Revision:** Use a condensed overview of important definitions, comparisons, scheduling concepts, and exam reminders.
-- **Search:** Find relevant material from the dashboard search bar.
-
-### Study tracking and interface
-
-- Dashboard summary for module completion and quiz accuracy.
+The project is intentionally lightweight: it is built with plain HTML, CSS, and JavaScript and runs directly in a modern browser. No framework, package manager, backend, database, or API key is required.
+✨ Features
+🧠 Learn — 33 course modules
+- All 33 modules are organised into six parts for easier navigation.
+- Module pages bring together simplified explanations, concepts, terminology, examples, commands or formulas, exam-focused notes, common mistakes, memory aids, and quick-revision material where available.
+- Mark modules as complete and follow your overall course progress.
+- Gaps in the supplied course material are labelled instead of being silently filled with unsupported information.
+🛠️ Explore — interactive tools and labs
+- CPU Scheduling Calculator — experiment with FCFS, SJF, Priority, and Round Robin scheduling. View the Gantt chart and process timing results.
+- chmod Calculator — toggle read, write, and execute permissions and see the resulting numeric permission value and command.
+- Terminal Command Reference — search command descriptions, syntax, examples, flags, and terminal symbols.
+- Process & PCB Lab — explore process states, Process Control Blocks, and context switching.
+- Memory Lab — interact with examples covering paging, virtual memory, memory allocation, and swapping.
+- GUI / CLI / API Explorer — compare common ways to interact with computers and services.
+- Hardware & Operating System Comparisons — review computer components, computer types, and Windows, macOS, and Linux.
+- Gym Neuron Trainer — experiment with a simple neuron, weights, bias, learning rate, gradient-descent steps, and loss.
+🎯 Practise — make revision active
+- Flashcards — review concepts and commands, shuffle cards, filter by course part or card type, and track whether you knew an answer.
+- Quiz Mode — practise with a 20-question quiz and configurable course scope and difficulty.
+- Exam Mode — attempt a randomly generated 50-question test and review your score, percentage, module-wise performance, and revision suggestions.
+- Command Match — play a matching game to pair terminal commands with their meanings.
+- Last-Minute Revision — revisit condensed definitions, comparisons, scheduling concepts, and exam reminders.
+- Search — quickly find relevant topics from the dashboard.
+📈 Track — keep your momentum
+- Course completion and quiz-accuracy summaries.
 - Daily study goal and progress indicators.
 - XP, levels, achievement badges, and streak tracking.
-- Dark and light themes, with system-theme support by default.
+- Saved flashcard, quiz, exam, and game progress.
+- Light and dark themes, with system-theme support by default.
 - Optional sound effects with a mute control.
-- Responsive navigation for desktop and smaller screens.
-- Keyboard shortcuts in supported practice views and visible keyboard-focus styles.
-- Reduced-motion preferences are respected for supported animations.
+📱 Designed for different screens
+The dashboard adapts its navigation and layout for desktop and smaller screens. It also includes visible keyboard-focus styles and reduced-motion handling for supported animations.
+🧭 Course map
+Part	Modules
+Part 1	1–9
+Part 2	10–17
+Part 3	18–22
+Part 4	23–26
+Part 5	27–28
+Part 6	29–33
 
-## Getting started
 
-### Requirements
-
-- A modern browser with JavaScript enabled.
-- Browser storage enabled for saved progress and preferences.
-- An internet connection is only needed to load the optional Google Fonts. System font fallbacks are included.
-
-### Run locally
-
+🚀 Getting started
+Run it locally
+Requirements: A modern browser with JavaScript enabled. Browser storage should be available to save progress. An internet connection is only needed to load the optional Google Fonts; system font fallbacks are included.
 1. Download or clone the project.
-2. Open `SNAI_Study_Dashboard_6.html` in a modern browser.
-
-No installation or build command is required.
-
-For a local HTTP preview, run the following command from the directory containing the HTML file:
-
-```bash
+2. Open SNAI_Study_Dashboard_6.html in your browser.
+3. Start learning from the dashboard.
+That's it — no installation, dependencies, or build command needed.
+<details>
+<summary><strong>Optional: run through a local web server</strong></summary>
+From the folder containing the HTML file, run:
 python3 -m http.server 8000
-```
-
-Then open:
-
-```text
+Then visit:
 http://localhost:8000/SNAI_Study_Dashboard_6.html
-```
+</details>💡 How to use the dashboard
+1. Open the Dashboard to see your progress and your next unfinished module.
+2. Choose a module from the sidebar to study its notes and revision material.
+3. Use the calculators and interactive labs to explore the concepts.
+4. Test your understanding with Flashcards, Quiz Mode, Exam Mode, and Command Match.
+5. Return to the dashboard to review progress and study recommendations.
+⌨️ Keyboard controls
+Area	Shortcut
+Search	Enter to submit a search
+Flashcards	Space or Enter to flip; ← / → to move; 1 / 2 to record whether you knew the card
+Quiz and Exam	1–`4` to select an available multiple-choice option
+Navigation drawer	Escape to close the drawer
 
-If you rename the HTML file to `index.html`, the local site can instead be opened at `http://localhost:8000/`.
 
-## Using the dashboard
-
-1. Start on the **Dashboard** to review your progress and find the next unfinished module.
-2. Select a module from the sidebar to open its notes and revision material.
-3. Use the calculators and labs to work through the relevant concepts interactively.
-4. Practise with flashcards, Quiz Mode, Exam Mode, and Command Match.
-5. Check the dashboard again to review your progress and study recommendations.
-
-Use the search field in the top bar and press **Enter** to search the study content. The theme and sound controls are also available in the top bar.
-
-### Keyboard controls
-
-| View | Keyboard control |
-|---|---|
-| Search | `Enter` to submit a search. |
-| Flashcards | `Space` or `Enter` to flip; `←` / `→` to move; `1` / `2` to mark whether you knew the card. |
-| Quiz and Exam | `1`–`4` to select an available multiple-choice option. |
-| Navigation drawer | `Escape` to close the drawer. |
-
-## Saving progress
-
-The dashboard saves supported progress and preferences in the browser's `localStorage` under the key:
-
-```text
+💾 How progress is saved
+The dashboard stores supported progress and preferences in browser localStorage under:
 snai-study-v1
-```
-
 This includes module completion, flashcard review state, quiz data, exam history, theme and sound preferences, XP, earned badges, best streak, daily-goal progress, and the best Command Match result.
 
-Saved data is local to the browser profile and site origin. It is not an account-based sync system, so it will not automatically transfer between browsers or devices. Clearing the browser's site data may erase the saved progress. If browser storage is unavailable or blocked, the dashboard can still load, but progress may not persist.
+Your data stays in that browser profile and site origin. There is no account-based cloud sync, so progress does not automatically move between browsers or devices. Clearing the browser's site data may erase it. If storage is blocked or unavailable, the dashboard can still load, but progress may not persist.
+🧰 Built with
+Technology	Role
+HTML5	Page structure and application content
+CSS3	Responsive layout, themes, diagrams, and interface effects
+Vanilla JavaScript	Navigation, calculators, practice modes, and application state
+Browser localStorage	Saving progress and preferences locally
+Google Fonts	Bricolage Grotesque, Figtree, and JetBrains Mono, with system fallbacks
 
-## Technology
 
-- **HTML5** for the page structure and application content.
-- **CSS3** for layout, responsive behaviour, themes, diagrams, and interface effects.
-- **Vanilla JavaScript** for navigation, calculations, practice flows, and local state.
-- **Browser `localStorage`** for persistence.
-- **Google Fonts** for Bricolage Grotesque, Figtree, and JetBrains Mono, with local system fallbacks.
-
-The application does not use a JavaScript framework, package manager, database, server-side runtime, or application API.
-
-## Project structure
-
-The current application is intentionally kept in one file:
-
-```text
-SNAI Study Dashboard/
+There are no JavaScript frameworks, package dependencies, server-side runtime, database, or application API.
+📂 Project structure
+The current version keeps the application in one HTML file:
+SNAI-Study-Dashboard/
 ├── README.md
 └── SNAI_Study_Dashboard_6.html
-```
+The HTML file contains the markup, embedded CSS, course content, and JavaScript logic.
+☁️ Deployment
+The dashboard is a static site and can be hosted on Vercel or another static web host.
 
-The HTML file contains the page markup, embedded styles, course data, and JavaScript application logic. There is no separate build output or dependency directory.
+For a standard root deployment:
+1. Rename SNAI_Study_Dashboard_6.html to index.html.
+2. Place index.html and README.md in the project root.
+3. Import the repository into your hosting provider or deploy the folder using its static-site workflow.
+4. No build command, output directory, environment variables, or server-side functions are required for this single-file app.
+5. Once deployed, update the Live Demo link at the top of this README to point to your deployment URL. The current live deployment is snaistudydashboard.vercel.app.
+📝 Project notes
+- This dashboard is a study companion based on the course content included in the project. Refer to your latest official course material for final academic clarification.
+- Google Fonts are loaded externally; fallback fonts keep the interface usable without them.
+- Study progress is stored locally in the browser, not on a remote server.
+<div align="center">Built to make studying more interactive, organised, and engaging.
 
-## Deployment
-
-The dashboard is a static site and can be hosted on any static web host that serves HTML files.
-
-For hosts that expect a default document at the site root, rename `SNAI_Study_Dashboard_6.html` to `index.html` before publishing. No build step or environment variables are required. Ensure the host serves the HTML file with a standard `text/html` content type.
-
-## Notes
-
-- The dashboard is a study companion built around the content included in the project. Use your course's latest official material for final clarification where needed.
-- Google Fonts are an optional external resource; the interface includes fallback fonts if they cannot be reached.
-- Progress is stored locally in the browser rather than on a remote server.
+⚡ Learn a module · 🛠️ Explore a concept · 🎯 Test your understanding
+</div>
