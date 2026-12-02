@@ -2605,8 +2605,21 @@ Object.assign(ACTIONS, { toggleSound: () => toggleSound() });
 /* ---- 16_game_match.js ---- */
 "use strict";
 let GAME = null; // null until started
+let GAME_MODE = "cmds"; // "cmds" | "terms"
 
 function gamePickPool(n) {
+  if (GAME_MODE === "terms") {
+    const seen = new Set();
+    const pool = [];
+    MODULES.forEach(m => {
+      (m.terms || []).forEach(([term, def, isKey]) => {
+        if (!isKey || seen.has(term)) return;
+        seen.add(term);
+        pool.push({ n: term, does: def });
+      });
+    });
+    return shuffle(pool).slice(0, n);
+  }
   const pool = COMMANDS.filter(c => c.does && c.does !== "Not provided in the source material.");
   return shuffle(pool).slice(0, n);
 }
@@ -2623,6 +2636,7 @@ function gameNew(n) {
   GAME = { cards: ordered, firstPick: null, lock: false, moves: 0, matchedPairs: 0, totalPairs: picks.length, won: false, startedAt: Date.now() };
 }
 Object.assign(ACTIONS, {
+  gameMode: (m) => { GAME_MODE = m; rerender(); },
   gameStart: () => { gameNew(8); rerender(); },
   gameRestart: () => { GAME = null; rerender(); },
   gameFlip: (idx) => {
@@ -2664,8 +2678,12 @@ Object.assign(ACTIONS, {
 
 function viewGame() {
   if (!GAME) {
-    return '<div class="page-h"><h1>Command Match</h1><p>Flip two cards at a time and pair each terminal command with its meaning. Fewer moves = a better score.</p></div>' +
+    return '<div class="page-h"><h1>Command Match</h1><p>Flip two cards at a time and pair each command or key term with its meaning. Fewer moves = a better score.</p></div>' +
       '<div class="card">' +
+      '<div style="margin-bottom:14px"><div class="muted small" style="margin-bottom:6px">Deck</div><div class="chips">' +
+      '<button class="chip' + (GAME_MODE === "cmds" ? " on" : "") + '" data-act="gameMode" data-arg="cmds">Commands (M8–M28)</button>' +
+      '<button class="chip' + (GAME_MODE === "terms" ? " on" : "") + '" data-act="gameMode" data-arg="terms">Key Terms (M1–M33)</button>' +
+      '</div></div>' +
       (S.gameBest ? '<p class="muted">Your best so far: <b>' + S.gameBest.moves + " moves</b> in " + S.gameBest.seconds + "s.</p>" : '<p class="muted">No run yet — let\'s see how you do.</p>') +
       '<button class="btn pri" data-act="gameStart">Start a new game (8 pairs)</button></div>';
   }
@@ -2674,7 +2692,7 @@ function viewGame() {
     return '<div class="page-h"><h1>Command Match</h1></div>' +
       '<div class="card game-win"><div class="big-emoji">🎉</div><h2>Solved it!</h2>' +
       '<p>' + GAME.moves + " moves · " + GAME.elapsed + "s" + (isBest ? ' · <span class="badge ok">New best!</span>' : "") + "</p>" +
-      '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-act="gameStart">Play again</button><a class="btn" href="#/flashcards">Review flashcards instead</a></div></div>';
+      '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-act="gameStart">Play again</button><button class="btn" data-act="gameRestart">Change deck</button><a class="btn" href="#/flashcards">Review flashcards instead</a></div></div>';
   }
   const cards = GAME.cards.map(c => {
     const cls = "mcard" + (c.flipped || c.matched ? " flip" : "") + (c.matched ? " matched" : "") + (c.type === "cmd" ? " cmdtype" : "");
@@ -2682,7 +2700,7 @@ function viewGame() {
       '<div class="mface back">?</div><div class="mface front">' + esc(c.text) + "</div>" +
       "</div></div>";
   }).join("");
-  return '<div class="page-h"><h1>Command Match</h1><p>Match each command to its meaning.</p></div>' +
+  return '<div class="page-h"><h1>Command Match</h1><p>Match each ' + (GAME_MODE === "terms" ? "key term" : "command") + ' to its meaning.</p></div>' +
     '<div class="game-head"><div class="game-stats"><div><b>' + GAME.moves + '</b><span class="muted small">moves</span></div><div><b>' + GAME.matchedPairs + "/" + GAME.totalPairs + '</b><span class="muted small">pairs</span></div></div>' +
     '<button class="btn sm" data-act="gameRestart">Give up / new game</button></div>' +
     '<div class="match-grid">' + cards + "</div>";
@@ -4303,7 +4321,7 @@ function dailyStudyRecommendation(daily) {
   };
 }
 
-  
+
 
 function viewHome() {
 const practiceStats = modulePracticeStats();
@@ -4546,7 +4564,7 @@ const weakestModule = comparedModules.length > 1
   : '<p class="muted small" style="margin-top:10px">' +
       'Answer questions in Quiz or Exam Mode to identify weak questions.' +
     '</p>') +
-    
+
 
 '</div>' +
 
@@ -4647,7 +4665,7 @@ const weakestModule = comparedModules.length > 1
   '</p>' +
 '</div>' +
 
-    
+
 '<div class="card">' +
   '<span class="focus-label">LAST 7 DAYS</span>' +
   '<h3 style="margin:4px 0">📈 Recent Answer Accuracy</h3>' +
@@ -4862,9 +4880,13 @@ function bindTermInputs(root) {
 
 /* ---- 83_flashcards_view.js ---- */
 "use strict";
-let FC = { order: shuffle(FLASH.map(f => f.id)), pos: 0, flipped: false, filterPart: "All", filterType: "All" };
+let FC = { order: shuffle(FLASH.map(f => f.id)), pos: 0, flipped: false, filterPart: "All", filterMod: "All", filterType: "All" };
 function fcFiltered() {
-  return FLASH.filter(f => (FC.filterPart === "All" || partOf(f.m) === +FC.filterPart) && (FC.filterType === "All" || (FC.filterType === "Concept" ? f.tag === "c" : f.tag === "k")));
+  return FLASH.filter(f =>
+    (FC.filterPart === "All" || partOf(f.m) === +FC.filterPart) &&
+    (FC.filterMod === "All" || f.m === +FC.filterMod) &&
+    (FC.filterType === "All" || (FC.filterType === "Concept" ? f.tag === "c" : f.tag === "k"))
+  );
 }
 function fcEnsureOrder() {
   const ids = fcFiltered().map(f => f.id);
@@ -4878,19 +4900,25 @@ Object.assign(ACTIONS, {
   fcPrev: () => { fcEnsureOrder(); FC.pos = (FC.pos - 1 + FC.order.length) % Math.max(1, FC.order.length); FC.flipped = false; rerender(); },
   fcShuffle: () => { fcEnsureOrder(); FC.order = shuffle(FC.order); FC.pos = 0; FC.flipped = false; rerender(); },
   fcKnow: (know) => { const id = FC.order[FC.pos]; const wasNew = !(id in S.fc); S.fc[id] = know === "1"; saveState(); if (wasNew) awardXP(know === "1" ? 2 : 1, { silent: true }); checkAchievements(); ACTIONS.fcNext(); },
-  fcPart: (p) => { FC.filterPart = p; FC.pos = 0; FC.flipped = false; rerender(); },
+  fcPart: (p) => { FC.filterPart = p; FC.filterMod = "All"; FC.pos = 0; FC.flipped = false; rerender(); },
+  fcMod: (m) => { FC.filterMod = m; FC.pos = 0; FC.flipped = false; rerender(); },
   fcType: (t) => { FC.filterType = t; FC.pos = 0; FC.flipped = false; rerender(); }
 });
 function viewFlashcards() {
   fcEnsureOrder();
   const list = fcFiltered();
-  if (!list.length) return '<div class="page-h"><h1>Flashcards</h1></div><p class="muted">No cards match this filter.</p>';
+  const modOpts = MODULES.filter(m => FC.filterPart === "All" || m.part === +FC.filterPart)
+    .map(m => '<option value="' + m.n + '"' + (+FC.filterMod === m.n ? " selected" : "") + '>M' + m.n + " · " + esc(m.title) + "</option>").join("");
+  const filtersHtml = '<div class="row" style="margin-bottom:14px;gap:10px">' +
+    '<div class="chips">' + ["All", "1", "2", "3", "4", "5", "6"].map(p => '<button class="chip' + (FC.filterPart === p ? " on" : "") + '" data-act="fcPart" data-arg="' + p + '">' + (p === "All" ? "All parts" : "Part " + p) + "</button>").join("") + "</div>" +
+    '<select data-change="fcMod" aria-label="Filter flashcards by module" style="max-width:260px"><option value="All">All modules (1–33)</option>' + modOpts + "</select>" +
+    '<div class="chips">' + ["All", "Concept", "Command"].map(t => '<button class="chip' + (FC.filterType === t ? " on" : "") + '" data-act="fcType" data-arg="' + t + '">' + t + "</button>").join("") + "</div></div>";
+  if (!list.length) return '<div class="page-h"><h1>Flashcards</h1></div>' + filtersHtml + '<p class="muted">No cards match this filter.</p>';
   const id = FC.order[FC.pos] || list[0].id;
   const card = FLASH.find(f => f.id === id);
   const known = Object.keys(S.fc).length, knownYes = Object.values(S.fc).filter(Boolean).length;
-  return '<div class="page-h"><h1>Flashcards</h1><p>Tap the card to flip it. ' + FC.order.length + ' cards in this set · reviewed ' + known + " · knew " + knownYes + '.</p><p class="muted small">💡 Tip: <code>Space</code> flips, <code>←/→</code> moves between cards, <code>1</code>/<code>2</code> marks didn\'t-know/knew-it.</p></div>' +
-    '<div class="row" style="margin-bottom:14px;gap:10px"><div class="chips">' + ["All", "1", "2", "3", "4", "5", "6"].map(p => '<button class="chip' + (FC.filterPart === p ? " on" : "") + '" data-act="fcPart" data-arg="' + p + '">' + (p === "All" ? "All parts" : "Part " + p) + "</button>").join("") + "</div>" +
-    '<div class="chips">' + ["All", "Concept", "Command"].map(t => '<button class="chip' + (FC.filterType === t ? " on" : "") + '" data-act="fcType" data-arg="' + t + '">' + t + "</button>").join("") + "</div></div>" +
+  return '<div class="page-h"><h1>Flashcards</h1><p>Tap the card to flip it. ' + FC.order.length + ' cards in this set (card ' + (FC.pos + 1) + ' of ' + FC.order.length + ') · reviewed ' + known + " · knew " + knownYes + '.</p><p class="muted small">💡 Tip: <code>Space</code> flips, <code>←/→</code> moves between cards, <code>1</code>/<code>2</code> marks didn\'t-know/knew-it.</p></div>' +
+    filtersHtml +
     '<div class="flip' + (FC.flipped ? " f" : "") + '"><div class="flip-in" data-act="fcFlip" role="button" tabindex="0" aria-label="Flip card">' +
     '<div class="face front"><span class="badge p' + partOf(card.m) + '" style="margin-bottom:10px;align-self:flex-start">Module ' + card.m + " · " + esc(modTitle(card.m)) + '</span><div class="q">' + md(card.q) + '</div><div class="hint">Tap to reveal the answer</div></div>' +
     '<div class="face back"><div class="q">' + md(card.a) + "</div></div>" +
@@ -4980,21 +5008,23 @@ function checkNum(q, given) {
 
 /* ---- 85_quiz_mode.js ---- */
 "use strict";
-let QZ = { pool: [], i: 0, attempts: {}, shuffles: {}, part: "All", diff: "All", started: false, targeted: false };
+let QZ = { pool: [], i: 0, attempts: {}, shuffles: {}, part: "All", mod: "All", diff: "All", started: false, targeted: false };
 function qzGetShuffle(name, q) { if (!QZ.shuffles[name]) QZ.shuffles[name] = qOptions(q); return QZ.shuffles[name]; }
+function qzMatching() {
+  return QUESTIONS.filter(q =>
+    (QZ.part === "All" || partOf(q.m) === +QZ.part) &&
+    (QZ.mod === "All" || q.m === +QZ.mod) &&
+    (QZ.diff === "All" || q.d === QZ.diff)
+  );
+}
 function qzBuildPool() {
   let list;
-
   if (QZ.targeted) {
     const weakIds = new Set(weakQuestions().map(w => w.id));
     list = QUESTIONS.filter(q => weakIds.has(q.id));
   } else {
-    list = QUESTIONS.filter(q =>
-      (QZ.part === "All" || partOf(q.m) === +QZ.part) &&
-      (QZ.diff === "All" || q.d === QZ.diff)
-    );
+    list = qzMatching();
   }
-
   QZ.pool = shuffle(list).slice(0, 20);
   QZ.i = 0;
   QZ.attempts = {};
@@ -5002,25 +5032,25 @@ function qzBuildPool() {
 }
 Object.assign(ACTIONS, {
   qzStart: () => {
-  QZ.targeted = false;
-  qzBuildPool();
-  QZ.started = true;
-  rerender();
-},
-
-qzWeakStart: () => {
-  QZ.targeted = true;
-  qzBuildPool();
-  QZ.started = true;
-  location.hash = "#/quiz";
-},
-  qzPart: (p) => { QZ.part = p; rerender(); },
+    QZ.targeted = false;
+    qzBuildPool();
+    QZ.started = true;
+    rerender();
+  },
+  qzWeakStart: () => {
+    QZ.targeted = true;
+    qzBuildPool();
+    QZ.started = true;
+    location.hash = "#/quiz";
+  },
+  qzPart: (p) => { QZ.part = p; QZ.mod = "All"; rerender(); },
+  qzMod: (m) => { QZ.mod = m; rerender(); },
   qzDiff: (d) => { QZ.diff = d; rerender(); },
   qzRestart: () => {
-  QZ.started = false;
-  QZ.targeted = false;
-  rerender();
-},
+    QZ.started = false;
+    QZ.targeted = false;
+    rerender();
+  },
   qzNext: () => { QZ.i = Math.min(QZ.pool.length - 1, QZ.i + 1); rerender(); },
   qzPrev: () => { QZ.i = Math.max(0, QZ.i - 1); rerender(); }
 });
@@ -5071,13 +5101,18 @@ function qSubmitNum_router(name, i) { if (name.startsWith("qz-")) qzSubmitNum(i)
 
 function viewQuiz() {
   if (!QZ.started) {
-    return '<div class="page-h"><h1>Quiz Mode</h1><p>Pick a scope and start a 20-question practice quiz across MCQ, True/False, fill-in-the-blank, command meaning, CPU scheduling and scenario questions. The answer is never shown before you submit.</p><p class="muted small">💡 Tip: once a question loads, press <code>1</code>–<code>4</code> on your keyboard to pick an option.</p></div>' +
+    const matchCount = qzMatching().length;
+    const modOpts = MODULES.filter(m => QZ.part === "All" || m.part === +QZ.part)
+      .map(m => '<option value="' + m.n + '"' + (+QZ.mod === m.n ? " selected" : "") + '>M' + m.n + " · " + esc(m.title) + "</option>").join("");
+    return '<div class="page-h"><h1>Quiz Mode</h1><p>Pick a scope across all 33 modules and start a practice quiz (up to 20 questions) across MCQ, True/False, fill-in-the-blank, command meaning, CPU scheduling, conversions and scenario questions. The answer is never shown before you submit.</p><p class="muted small">💡 Tip: once a question loads, press <code>1</code>–<code>4</code> on your keyboard to pick an option.</p></div>' +
       '<div class="card"><h3>Scope</h3><div class="row" style="gap:18px;flex-wrap:wrap">' +
       '<div><div class="muted small">Part</div><div class="chips">' + ["All", "1", "2", "3", "4", "5", "6"].map(p => '<button class="chip' + (QZ.part === p ? " on" : "") + '" data-act="qzPart" data-arg="' + p + '">' + (p === "All" ? "All parts" : "Part " + p) + "</button>").join("") + "</div></div>" +
+      '<div><div class="muted small">Module</div><select data-change="qzMod" aria-label="Filter quiz by module" style="max-width:260px"><option value="All">All modules (1–33)</option>' + modOpts + "</select></div>" +
       '<div><div class="muted small">Difficulty</div><div class="chips">' + ["All", "e", "m", "h"].map(d => '<button class="chip' + (QZ.diff === d ? " on" : "") + '" data-act="qzDiff" data-arg="' + d + '">' + ({ All: "All", e: "Easy", m: "Medium", h: "Hard" }[d]) + "</button>").join("") + "</div></div>" +
-      "</div><button class=\"btn pri\" style=\"margin-top:16px\" data-act=\"qzStart\">Start quiz</button></div>";
+      '</div><p class="small muted" style="margin-top:12px">' + matchCount + ' question' + (matchCount === 1 ? "" : "s") + ' in this scope' + (matchCount > 20 ? " (20 sampled per run)" : "") + '.</p>' +
+      '<button class="btn pri" style="margin-top:8px" data-act="qzStart"' + (matchCount ? "" : " disabled") + '>Start quiz</button></div>';
   }
-  
+
   if (!QZ.pool.length) {
     const emptyMessage = QZ.targeted
       ? "No weak questions are available yet. Answer questions in Quiz or Exam Mode to build your revision list."
@@ -5189,7 +5224,7 @@ function exModuleBreakdown() {
 }
 function viewExam() {
   if (!EX.started) {
-    return '<div class="page-h"><h1>Exam Mode</h1><p>A full-syllabus random test: 20 easy, 20 medium and 10 hard questions across all 22 modules. At the end you get your score, percentage, module-wise performance and recommended revision topics. No ranking against other students.</p></div>' +
+    return '<div class="page-h"><h1>Exam Mode</h1><p>A full-syllabus random test: 20 easy, 20 medium and 10 hard questions across all 33 modules. At the end you get your score, percentage, module-wise performance and recommended revision topics. No ranking against other students.</p></div>' +
       '<div class="card"><button class="btn pri" data-act="exStart">Start exam (50 questions)</button></div>' +
       (S.exams.length ? '<div class="card"><h3>Previous attempts</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Answered</th><th class="num">Correct</th><th class="num">%</th></tr></thead><tbody>' +
         S.exams.map(e => "<tr><td>" + e.date + '</td><td class="num">' + e.answered + " / " + e.total + '</td><td class="num">' + e.correct + '</td><td class="num">' + pct(e.correct, e.total) + '%</td></tr>').join("") + "</tbody></table></div></div>" : "");
@@ -5240,41 +5275,75 @@ function viewExam() {
 "use strict";
 function viewRevision() {
   const defs = [
-    "Computer: takes input, processes it, gives output (and sometimes stores). Must be reprogrammable.",
-    "RAM = volatile, temporary, fast. Storage (SSD/HDD) = permanent, slower.",
-    "Program = dormant file on disk. Process = that program running in memory with CPU time.",
-    "PCB = record in RAM per process: PID, where it stopped, values held, state.",
-    "Context switch = Save current process's state + Load the next's, from their PCBs.",
-    "Kernel space = full hardware access. User space = restricted; apps use system calls.",
-    "Virtual memory = every process is told it owns memory from address 0; the MMU maps fake → real addresses.",
-    "Paging = RAM split into fixed-size pages (e.g. 4KB) to avoid fragmentation.",
-    "Interface = the boundary that hides the engine (GUI visual, CLI text, API program-to-program)."
+    "Computer (M1): takes input, processes it, gives output (and sometimes stores). Must be reprogrammable.",
+    "RAM vs Storage (M2): RAM = volatile, temporary, fast. Storage (SSD/HDD) = permanent, slower.",
+    "Program vs Process (M6): Program = dormant file on disk. Process = that program running in memory with CPU time.",
+    "PCB & Context switch (M14): PCB = record in RAM per process (PID, where it stopped, values held, state). Context switch = Save old PCB + Load next PCB.",
+    "Kernel vs User space (M5): Kernel = full hardware access. User space = restricted; apps use system calls + drivers.",
+    "Memory (M16): Virtual memory = every process is told it owns memory from address 0 (MMU maps fake → real). Paging = fixed-size blocks (e.g. 4KB) to avoid fragmentation.",
+    "Interface (M19): the boundary that hides the engine (GUI visual, CLI text, API program-to-program).",
+    "Filesystem & PATH (M23): Everything lives under root (/). Unix idea: 'everything is a file'. PATH = colon-separated search list read left to right.",
+    "Number Systems (M24): Unary = one mark per unit; Roman = non-positional, additive; Decimal & Binary = positional (place value).",
+    "Compiled vs Interpreted (M25): Compiled = whole file translated before running (C, 1972). Interpreted = line by line as it runs (Python, 1989). JIT = compile hot code on the fly (V8).",
+    "Git & GitHub (M26–27): Git = local version control tool (.git folder). GitHub = remote hosting platform, single source of truth; teams use feature branches + Pull Requests.",
+    "Network & Web (M28): Internet = network of networks (LAN/MAN/WAN). IPv4 = 32-bit address; DNS = name → IP; Port = door (443); Packet = small data unit; WWW (1989) runs on top of the internet.",
+    "AI & Perceptron (M29–30): Coding 1.0 = you write rules; Coding 2.0 = examples + answers → rules. Perceptron knowledge lives in weights; bias b = -θ.",
+    "Modern LLM (M32): Transformer trained to predict the next token. Text → tokens → IDs → embeddings → self-attention → next token → repeat.",
+    "HTML & CSS (M33): HTML = skeleton (what), CSS = clothes (how), JS = muscles (later). Specificity: #id > .class > element > *."
   ];
   const formulas = [
-    "Turnaround Time = Waiting Time + Burst Time",
-    "Waiting Time (FCFS) = sum of every burst time that runs before it",
-    "Average Waiting Time = total waiting time ÷ number of processes",
-    "chmod: read = 4, write = 2, execute = 1 — add them per owner/group/others"
+    "Turnaround Time = Waiting Time + Burst Time (M10)",
+    "Waiting Time (FCFS) = sum of every burst time that runs before it (M10)",
+    "Average Waiting Time = total waiting time ÷ number of processes (M10)",
+    "chmod: read = 4, write = 2, execute = 1 — add per owner / group / others (M21, M23)",
+    "Binary ↔ Decimal: Σ(bit × 2^position) one way; divide by 2 repeatedly & reverse remainders the other way (M24)",
+    "Full-mesh cables: n(n − 1) / 2 — e.g. 3 devices → 3, 10 devices → 45 (M28)",
+    "IPv4: 4 octets × 8 bits = 32 bits, each octet 0–255 (M28)",
+    "Gym Neuron (M30): ŷ = w·x + b, b = −θ, MSE L = (1/n) Σ(ŷᵢ − yᵢ)², update w ← w − α ∂L/∂w, stable α < 2/15 ≈ 0.13",
+    "Scale & Memory (M31–32): GPT-3 = 175B parameters; 70B model ≈ 140 GB just to hold parameters"
   ];
-  const cmds = ["pwd · ls · cd · mkdir · touch · cat", "cp · mv (move/rename) · rm · chmod", "find (files by name) · grep (text inside files)", "wc -l/-w/-c · head · tail · sort/-r", "ps (session only) · ps aux (everyone) · top/htop (live, sorted)", "kill (SIGTERM 15, polite) · kill -9 (SIGKILL 9, force)"];
-  const syms = ["> replace", ">> append", "< input", "| pipe", "; always", "&& only if success", "|| only if failure", "& background"];
+  const cmds = [
+    "Navigate & Files (M8–9, M21): pwd · ls (-la) · cd / cd .. · mkdir · touch · cat · cp · mv (move/rename) · rm",
+    "Permissions & PATH (M21, M23): chmod (e.g. 755, 644, 600, 640, +x) · chown · echo $PATH · which",
+    "Search & Inspect (M21): find (files by name) · grep (-i, text inside files) · wc -l/-w/-c · head · tail · sort/-r",
+    "Processes (M15, M22): ps (session only) · ps aux (every process) · top / htop (live, sorted) · kill (SIGTERM 15) · kill -9 (SIGKILL 9)",
+    "Git Local (M26): git init · git status · git add <file> · git commit -m \"msg\" · git log",
+    "GitHub Remote (M27): git remote add · git push -u origin main (first) · git push (later) · git pull · git clone",
+    "Network & API (M19, M28): ping <server> · curl <url>"
+  ];
+  const syms = [
+    "> replace (overwrite)", ">> append", "< input", "| pipe",
+    "; always next", "&& only if success", "|| only if failure", "& background",
+    "* (CSS) universal", ".class (CSS) reusable", "#id (CSS) unique", "h1, h2 (CSS) grouping"
+  ];
   const traps = [
-    "Programming languages & package managers = SYSTEM software, not application.",
-    "Databases = APPLICATION software.",
-    "SSD has NO moving parts; HDD has the spinning platters.",
-    "GPU has thousands of SMALLER cores, not 'more powerful' ones.",
-    "find = files by name; grep = text inside files.",
-    "kill = polite (SIGTERM); kill -9 = force (SIGKILL) — escalate only if ignored.",
-    "> replaces a file; >> appends. Don't mix them up.",
-    "&& only continues if the previous command succeeded; ; always continues."
+    "Programming languages & package managers = SYSTEM software, not application; Databases = APPLICATION software (M3).",
+    "SSD has NO moving parts; HDD has spinning platters; GPU has thousands of SMALLER cores (M2).",
+    "find = files by name; grep = text inside files (M21).",
+    "kill = polite (SIGTERM 15); kill -9 = force (SIGKILL 9) — escalate only if ignored (M22).",
+    "New touch files are rw- (NOT executable); filename/extension (.banana) never decides executability — permission + content do (M23).",
+    "Empty PATH = command not found for plain names (ls); full path (/bin/ls) still works (M23).",
+    "Decimal→Binary requires REVERSING the remainders; Roman numerals are additive, NOT positional (M24).",
+    "All programs become machine code eventually; CPython is written in C because of the Bootstrap Problem (M25).",
+    "git add only STAGES; git commit -m records history. Git ≠ GitHub; git pull updates vs git clone downloads full repo (M26–27).",
+    "Internet ≠ World Wide Web (WWW is a service on the internet); failed ping does NOT prove a site is down (M28).",
+    "Passing the Turing Test ≠ intelligence; Coding 2.0 still runs on the same computer (M29).",
+    "Rosenblatt's 1958 paper did NOT have gradient descent or squared-error loss; bias is b = −θ, not +θ (M30).",
+    "PageRank ranks pages (not an LLM training method); few-shot prompting does NOT update parameters (M31).",
+    "Token ID ≠ embedding (ID is just a label); inference uses frozen parameters; fluent ≠ correct (hallucination) (M32).",
+    "HTML/CSS: a uses href, img uses src + alt; void tags (img, br, input) have no closing tag; .class beats element even if element rule comes later (M33)."
   ];
   const tricks = [
-    "RAM = fast + forgets. Storage = slower + remembers.",
-    "P-D-F-U = Process & Memory, Devices, Files & Storage, User Interface.",
-    "Menu = interface, order = request, food = response, kitchen = hidden (API).",
-    "Windows = wide, macOS = easy + locked, Linux = custom + technical.",
-    "wc -l -w -c → lines, words, characters, in that order.",
-    "FCFS simple/convoy · SJF lowest-wait/starvation · Priority important-first/starvation(aging) · RR fair/overhead."
+    "RAM = fast + forgets. Storage = slower + remembers (M2).",
+    "P-D-F-U = Process & Memory, Devices, Files & Storage, User Interface (M4).",
+    "Menu = interface, order = request, food = response, kitchen = hidden (API, M19).",
+    "Windows = wide, macOS = easy + locked, Linux = custom + technical (M20).",
+    "wc -l -w -c → lines, words, characters, in that order (M21).",
+    "FCFS simple/convoy · SJF lowest-wait/starvation · Priority important-first/starvation(aging) · RR fair/overhead (M10–13).",
+    "Git workflow: Change → Check (status) → Select (add) → Record (commit) → Read (log). push = up, pull = down (M26–27).",
+    "IP = postal address, DNS = contact list, port = door, packet = parcel (M28).",
+    "AI relay: Backprop (1986) → Web data (1998) → AlexNet/GPUs (2012) → Transformer (2017) → GPT-3 scale (2020) (M31).",
+    "HTML = skeleton, CSS = clothes, JS = muscles. Dot = class, hash = ID. #id > .class > element > * (M33)."
   ];
   const schedDiff = [
     ["FCFS", "First arrived, first run", "Simplicity", "Convoy effect"],
@@ -5282,13 +5351,26 @@ function viewRevision() {
     ["Priority", "Highest priority first", "Important tasks jump ahead", "Starvation (fixed by aging)"],
     ["Round Robin", "Fixed time-quantum turns", "Fairness, feels responsive", "More switching = more overhead"]
   ];
+  const aiPapers = [
+    ["1986", "Rumelhart, Hinton, Williams", "Backpropagation: train multilayer networks"],
+    ["1998", "Page & Brin", "PageRank; web-scale text growth"],
+    ["2012", "Krizhevsky, Sutskever, Hinton", "AlexNet (15% vs 26% error): deep nets + ImageNet + GPUs"],
+    ["2017", "Vaswani et al.", "Transformer & self-attention (parallel, long-range context)"],
+    ["2020", "Brown et al.", "GPT-3 (175B params): scale & few-shot prompting"]
+  ];
   const col = (title, items, cls) => '<div class="card"><h3>' + title + "</h3>" + ul(items, cls) + "</div>";
-  return '<div class="page-h"><h1>Last-Minute Revision</h1><p>Everything dense and exam-critical, condensed onto one page.</p></div>' +
-    col("Most important definitions", defs, "rev") + col("Important formulas", formulas) +
-    '<div class="card"><h3>CPU scheduling: best at / weak point</h3><div class="table-wrap"><table><thead><tr><th>Algorithm</th><th>Rule</th><th>Best at</th><th>Weak point</th></tr></thead><tbody>' +
+  return '<div class="page-h"><h1>Last-Minute Revision</h1><p>Everything dense and exam-critical across all 33 modules, condensed onto one page.</p></div>' +
+    col("Most important definitions (M1–M33)", defs, "rev") +
+    col("Important formulas & key numbers", formulas) +
+    '<div class="card"><h3>CPU scheduling: best at / weak point (M10–M13)</h3><div class="table-wrap"><table><thead><tr><th>Algorithm</th><th>Rule</th><th>Best at</th><th>Weak point</th></tr></thead><tbody>' +
     schedDiff.map(r => "<tr><td><b>" + r[0] + "</b></td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>").join("") + "</tbody></table></div></div>" +
-    col("Important commands", cmds) + col("Important terminal symbols", syms) +
-    col("Common exam traps", traps, "trap") + col("Memory tricks", tricks, "trick") +
+    '<div class="card"><h3>AI five-paper timeline (M31) &amp; LLM pipeline (M32)</h3><div class="table-wrap"><table><thead><tr><th>Year</th><th>Authors</th><th>Contribution</th></tr></thead><tbody>' +
+    aiPapers.map(r => "<tr><td><b>" + r[0] + "</b></td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>").join("") + '</tbody></table></div>' +
+    '<p class="small muted"><b>LLM pipeline:</b> Pre-training (next-token prediction, no labels) → Instruction tuning (how to answer) → RLHF (which answers humans prefer). <b>Training</b> updates parameters once; <b>Inference</b> uses frozen parameters every chat.</p></div>' +
+    col("Important commands (M8–M28)", cmds) +
+    col("Important terminal &amp; CSS symbols", syms) +
+    col("Common exam traps (M1–M33)", traps, "trap") +
+    col("Memory tricks (M1–M33)", tricks, "trick") +
     '<div class="card"><h3>Frequently confused pairs</h3><div class="grid g2">' +
     CONFUSED.map(c => '<div class="card flat"><a href="#/module/' + c[2] + '"><b>' + esc(c[0]) + "</b></a><p class=\"small\" style=\"margin-top:4px\">" + md(c[1]) + "</p></div>").join("") + "</div></div>";
 }
@@ -5482,7 +5564,7 @@ function bindTopbar() {
 function openSidebar() { $(".sidebar").classList.add("open"); $("#overlay").classList.add("show"); }
 function closeSidebar() { const sb = $(".sidebar"); if (sb) sb.classList.remove("open"); const ov = $("#overlay"); if (ov) ov.classList.remove("show"); }
 
-/* ---------- GLOBAL CLICK DELEGATION ---------- */
+/* ---------- GLOBAL CLICK & CHANGE DELEGATION ---------- */
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
   if (el) {
@@ -5491,6 +5573,13 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.id === "overlay") closeSidebar();
+});
+document.addEventListener("change", (e) => {
+  const el = e.target.closest("[data-change]");
+  if (el) {
+    const fn = ACTIONS[el.dataset.change];
+    if (fn) fn(el.value);
+  }
 });
 document.addEventListener("keydown", (e) => {
   const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
